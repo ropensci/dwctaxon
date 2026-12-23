@@ -39,7 +39,8 @@ taxonomic data.
 The following rules are enforced:
 \itemize{
 \item scientificName may not be missing (NA)
-\item scientificName must be unique
+\item scientificName must be unique. If \code{scientificNameAuthorship} is present,
+it is pasted onto \code{scientificName} before checking uniqueness.
 }
 }
 \examples{

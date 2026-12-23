@@ -54,6 +54,9 @@ check_sci_name_not_na <- function(tax_dat,
 #' check_sci_name sub-check: check that all scientificName values are unique
 #' Required columns:
 #' - scientificName
+#' Optional columns:
+#' - scientificNameAuthorship
+#' - taxonID
 #' @inherit check_sci_name_not_na
 #' @noRd
 #' @autoglobal
@@ -67,15 +70,28 @@ check_sci_name_is_uniq <- function(tax_dat,
     return(NULL)
   }
 
-  # Check for duplicated ID
-  duplicated_sci_name <- tax_dat$scientificName[
-    duplicated(tax_dat$scientificName)
+  # Paste authorship onto scientificName on a copy so tax_dat stays intact
+  tax_dat_check <- tax_dat
+  if ("scientificNameAuthorship" %in% colnames(tax_dat_check)) {
+    author <- trimws(as.character(tax_dat_check$scientificNameAuthorship))
+    has_author <- !is.na(tax_dat_check$scientificName) &
+      !is.na(author) &
+      nzchar(author)
+    tax_dat_check$scientificName[has_author] <- paste(
+      tax_dat_check$scientificName[has_author],
+      author[has_author]
+    )
+  }
+
+  # Check for duplicated scientificName
+  duplicated_sci_name <- tax_dat_check$scientificName[
+    duplicated(tax_dat_check$scientificName)
   ]
 
   bad_tax_id <- NULL
-  if ("taxonID" %in% colnames(tax_dat)) {
-    bad_rows <- tax_dat[
-      tax_dat$scientificName %in% duplicated_sci_name,
+  if ("taxonID" %in% colnames(tax_dat_check)) {
+    bad_rows <- tax_dat_check[
+      tax_dat_check$scientificName %in% duplicated_sci_name,
       c("taxonID", "scientificName")
     ]
     bad_rows <- unique(bad_rows)
@@ -124,7 +140,8 @@ check_sci_name_is_uniq <- function(tax_dat,
 #'
 #' The following rules are enforced:
 #' - scientificName may not be missing (NA)
-#' - scientificName must be unique
+#' - scientificName must be unique. If `scientificNameAuthorship` is present,
+#'   it is pasted onto `scientificName` before checking uniqueness.
 #'
 #' @param tax_dat `r param_tax_dat`
 #' @param on_fail `r param_on_fail`
