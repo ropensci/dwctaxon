@@ -140,3 +140,75 @@ test_that("check for 'sci name cannot be duplicated' works", {
     )
   )
 })
+
+test_that("check for unique sci name accounts for scientificNameAuthorship", {
+  good_dat <- tibble::tribble(
+    ~taxonID, ~acceptedNameUsageID, ~taxonomicStatus,
+    ~scientificName, ~scientificNameAuthorship,
+    "1", NA, "accepted", "Species foo", "L.",
+    "2", "1", "synonym", "Species foo", "DC.",
+    "3", NA, "accepted", "Species bar", NA_character_,
+    "4", "3", "synonym", "Species bar", "Presl"
+  )
+  expect_no_error(dct_check_sci_name(good_dat))
+  expect_equal(dct_check_sci_name(good_dat), good_dat)
+  expect_equal(dct_check_sci_name(good_dat, on_success = "logical"), TRUE)
+  expect_no_error(dct_validate(good_dat))
+
+  bad_dat <- tibble::tribble(
+    ~taxonID, ~acceptedNameUsageID, ~taxonomicStatus,
+    ~scientificName, ~scientificNameAuthorship,
+    "1", NA, "accepted", "Species foo", "L.",
+    "2", "1", "synonym", "Species foo", "DC.",
+    "3", NA, "accepted", "Species bar", "Presl",
+    "4", "3", "synonym", "Species bar", "Presl"
+  )
+  expect_error(
+    check_sci_name_is_uniq(bad_dat, on_fail = "error"),
+    paste(
+      "check_sci_name failed.*",
+      "scientificName detected with duplicated value.*",
+      "Bad scientificName\\: Species bar Presl, Species bar Presl"
+    )
+  )
+  expect_error(
+    dct_check_sci_name(bad_dat),
+    paste(
+      "check_sci_name failed.*",
+      "scientificName detected with duplicated value.*",
+      "Bad scientificName\\: Species bar Presl, Species bar Presl"
+    )
+  )
+  expect_error(
+    dct_validate(bad_dat),
+    paste(
+      "check_sci_name failed.*",
+      "scientificName detected with duplicated value.*",
+      "Bad scientificName\\: Species bar Presl, Species bar Presl"
+    )
+  )
+  expect_equal(
+    dct_check_sci_name(bad_dat, on_fail = "summary", quiet = TRUE),
+    tibble::tibble(
+      taxonID = c("3", "4"),
+      scientificName = c("Species bar Presl", "Species bar Presl"),
+      check = "check_sci_name",
+      error = "scientificName detected with duplicated value"
+    )
+  )
+
+  bad_na_author <- tibble::tribble(
+    ~taxonID, ~scientificName, ~scientificNameAuthorship,
+    "1", "Species baz", NA_character_,
+    "2", "Species baz", ""
+  )
+  expect_equal(
+    dct_check_sci_name(bad_na_author, on_fail = "summary", quiet = TRUE),
+    tibble::tibble(
+      taxonID = c("1", "2"),
+      scientificName = c("Species baz", "Species baz"),
+      check = "check_sci_name",
+      error = "scientificName detected with duplicated value"
+    )
+  )
+})

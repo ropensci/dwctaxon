@@ -1,5 +1,9 @@
 # dwctaxon (development version)
 
+## Bug fixes
+
+- `dct_check_sci_name()` and `dct_validate()` now paste `scientificNameAuthorship` onto `scientificName` before checking that scientific names are unique (https://github.com/ropensci/dwctaxon/issues/118).
+
 # dwctaxon 2.0.4
 
 ## Bug fixes
